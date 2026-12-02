@@ -6,7 +6,9 @@
 //    cliente agenda pela página pública: avisa a equipe que pode ver o
 //    agendamento (dono, administradores, quem gerencia a agenda e o
 //    profissional do horário) com nome, serviço, dia e horário.
-// 2) Chamada pelo painel com o token do usuário ({ "action": "test" }):
+// 2) Chamada pelo agendador do banco a cada 5 min ({ "action": "reminders" },
+//    também com x-notify-secret): lembrete para o cliente antes do horário.
+// 3) Chamada pelo painel com o token do usuário ({ "action": "test" }):
 //    manda uma notificação de teste para os aparelhos dele.
 //
 // verify_jwt = false: o gatilho não tem token; cada caminho se autentica.
@@ -77,7 +79,7 @@ interface Payload {
   tag: string;
 }
 
-async function sendAll(subs: Subscription[], payload: Payload) {
+async function sendAll(subs: Subscription[], payload: Payload, table = 'push_subscriptions') {
   const result = { sent: 0, removed: 0, failed: 0 };
   await Promise.all(
     subs.map(async (sub) => {
@@ -88,12 +90,14 @@ async function sendAll(subs: Subscription[], payload: Payload) {
           { TTL: 6 * 3600, urgency: 'high' },
         );
         result.sent++;
-        await admin.from('push_subscriptions').update({ last_used_at: new Date().toISOString() }).eq('id', sub.id);
+        if (table === 'push_subscriptions') {
+          await admin.from('push_subscriptions').update({ last_used_at: new Date().toISOString() }).eq('id', sub.id);
+        }
       } catch (err) {
         const status = (err as { statusCode?: number }).statusCode;
         if (status === 404 || status === 410) {
           // aparelho desinstalou o app ou desativou: remove a inscrição
-          await admin.from('push_subscriptions').delete().eq('id', sub.id);
+          await admin.from(table).delete().eq('id', sub.id);
           result.removed++;
         } else {
           result.failed++;
@@ -169,6 +173,64 @@ async function notifyAppointment(appointmentId: string) {
   return sendAll(subs as Subscription[], payload);
 }
 
+interface DueReminder {
+  appointment_id: string;
+  public_token: string;
+  starts_at: string;
+  customer_name: string;
+  service_name: string;
+  professional_name: string;
+  establishment_name: string;
+  timezone: string;
+  address: string | null;
+}
+
+function dayLabel(iso: string, timeZone: string): string {
+  const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone });
+  const target = day(new Date(iso));
+  if (target === day(new Date())) return 'hoje';
+  if (target === day(new Date(Date.now() + 86400000))) return 'amanhã';
+  return new Date(iso).toLocaleDateString('pt-BR', { timeZone, weekday: 'long', day: '2-digit', month: '2-digit' });
+}
+
+function inLabel(iso: string): string {
+  const minutes = Math.max(1, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
+  if (minutes < 60) return `em ${minutes} min`;
+  const hours = Math.round(minutes / 60);
+  return hours < 24 ? `em ${hours} h` : '';
+}
+
+async function sendReminders() {
+  const { data, error } = await admin.rpc('claim_due_reminders');
+  if (error) throw new Error(error.message);
+  const due = (data ?? []) as DueReminder[];
+  const total = { reminders: due.length, sent: 0, removed: 0, failed: 0 };
+  for (const r of due) {
+    const { data: subs } = await admin
+      .from('customer_push_subscriptions')
+      .select('id, endpoint, p256dh, auth')
+      .eq('appointment_id', r.appointment_id);
+    if (!subs || subs.length === 0) continue;
+    const time = new Date(r.starts_at).toLocaleTimeString('pt-BR', { timeZone: r.timezone, hour: '2-digit', minute: '2-digit' });
+    const soon = inLabel(r.starts_at);
+    const first = (r.customer_name ?? '').trim().split(/\s+/)[0];
+    const result = await sendAll(
+      subs as Subscription[],
+      {
+        title: `Lembrete · ${r.establishment_name}`,
+        body: `${first ? `${first}, seu` : 'Seu'} horário é ${dayLabel(r.starts_at, r.timezone)} às ${time}${soon ? ` (${soon})` : ''}.\n${r.service_name} com ${r.professional_name}${r.address ? ` · ${r.address}` : ''}`,
+        url: `/agendamento/${r.public_token}`,
+        tag: `lembrete-${r.appointment_id}`,
+      },
+      'customer_push_subscriptions',
+    );
+    total.sent += result.sent;
+    total.removed += result.removed;
+    total.failed += result.failed;
+  }
+  return total;
+}
+
 async function sendTest(req: Request) {
   const authorization = req.headers.get('Authorization');
   if (!authorization) return json({ error: 'Não autenticado.' }, 401);
@@ -201,7 +263,8 @@ Deno.serve(async (req) => {
 
     if (secret !== null) {
       if (!safeEqual(secret, cfg.push_notify_secret)) return json({ error: 'Não autorizado.' }, 401);
-      const body = (await req.json().catch(() => ({}))) as { appointment_id?: string };
+      const body = (await req.json().catch(() => ({}))) as { appointment_id?: string; action?: string };
+      if (body.action === 'reminders') return json(await sendReminders());
       if (!body.appointment_id) return json({ error: 'appointment_id ausente.' }, 400);
       return json(await notifyAppointment(body.appointment_id));
     }

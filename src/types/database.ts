@@ -73,6 +73,8 @@ export interface Establishment {
   cancellation_min_minutes: number;
   max_active_per_customer: number;
   auto_confirm: boolean;
+  /** lembrete ao cliente: minutos antes do horário (0 = desligado) */
+  reminder_minutes: number;
   created_at: string;
 }
 
@@ -285,6 +287,8 @@ export interface PublicAppointment {
     state: string | null;
     timezone: string;
     max_advance_days: number;
+    /** antecedência do lembrete ao cliente (0 = desligado) */
+    reminder_minutes?: number;
   };
   can_change: boolean;
 }

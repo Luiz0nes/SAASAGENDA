@@ -10,6 +10,7 @@ import {
 import { errorMessage, supabase, unwrap } from '../../lib/supabase';
 import { initialMode, loadFonts, normalizeTheme, storeMode, themeVars, type ResolvedMode } from '../../lib/theme';
 import type { PublicAppointment, PublicEstablishmentData, PublicProfessional, PublicService, Slot, Theme } from '../../types/database';
+import { ReminderActions } from './ReminderActions';
 import { PlansSection } from './PlansSection';
 import { appointmentMessage, saveToken } from './publicApi';
 
@@ -554,6 +555,9 @@ export function BookingView({ data, loadSlots, preview = false, forcedMode }: Bo
                       </div>
                     ))}
                   </dl>
+                  <div className="mt-4">
+                    <ReminderActions appointment={result} />
+                  </div>
                   <div className="mt-4 space-y-2">
                     {est.whatsapp && (
                       <a

@@ -10,6 +10,11 @@ export const isSupabaseConfigured = Boolean(url && anonKey);
 // pode ver ou alterar é decidido pelas políticas RLS do banco.
 export const supabase = createClient(url ?? 'http://localhost:54321', anonKey ?? 'not-configured');
 
+/** Endereço público de uma Edge Function (para links, ex.: arquivo de calendário). */
+export function functionUrl(name: string): string {
+  return `${(url ?? 'http://localhost:54321').replace(/\/$/, '')}/functions/v1/${name}`;
+}
+
 interface DbError {
   code?: string;
   message: string;

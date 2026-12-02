@@ -27,6 +27,7 @@ export function SettingsPage() {
     cancellationMin: String(establishment.cancellation_min_minutes),
     maxActive: String(establishment.max_active_per_customer),
     autoConfirm: establishment.auto_confirm,
+    reminderMinutes: String(establishment.reminder_minutes ?? 60),
   });
 
   function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
@@ -66,6 +67,7 @@ export function SettingsPage() {
             instagram: instagram || null,
             email: form.email.trim() || null,
             auto_confirm: form.autoConfirm,
+            reminder_minutes: Number(form.reminderMinutes),
             ...numbers,
           })
           .eq('id', establishment.id),
@@ -160,6 +162,21 @@ export function SettingsPage() {
             label="Confirmar automaticamente os agendamentos feitos pela página pública"
           />
           <p className="mt-1 text-xs text-slate-500">Desligado: o agendamento entra como “Pendente” até a equipe confirmar. O horário fica reservado nos dois casos.</p>
+        </div>
+        <div className="mt-4 max-w-sm">
+          <Field
+            label="Lembrete para o cliente"
+            hint="Notificação no celular do cliente que pedir o aviso ao agendar. Também é o alarme do botão “Adicionar ao calendário”."
+          >
+            <select className="input" value={form.reminderMinutes} onChange={(e) => set('reminderMinutes', e.target.value)}>
+              <option value="30">30 minutos antes</option>
+              <option value="60">1 hora antes</option>
+              <option value="120">2 horas antes</option>
+              <option value="180">3 horas antes</option>
+              <option value="1440">1 dia antes</option>
+              <option value="0">Não enviar lembrete</option>
+            </select>
+          </Field>
         </div>
       </Card>
 

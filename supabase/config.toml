@@ -14,3 +14,7 @@ verify_jwt = true
 # chamada pelo gatilho do banco (sem token); a função se autentica sozinha
 [functions.push-notify]
 verify_jwt = false
+
+# aberto por link (o código do agendamento é a autorização)
+[functions.appointment-calendar]
+verify_jwt = false

@@ -8,6 +8,7 @@ import { formatDate, formatMoney, formatTime, STATUS_LABEL, whatsappLink } from 
 import { errorMessage, supabase, unwrap } from '../../lib/supabase';
 import { useLoad } from '../../lib/useLoad';
 import type { AppointmentStatus, PublicAppointment, Slot } from '../../types/database';
+import { ReminderActions } from './ReminderActions';
 import { appointmentMessage, fetchPublicAppointment, fetchPublicSlots, readSavedTokens } from './publicApi';
 
 const TONE: Record<AppointmentStatus, 'yellow' | 'blue' | 'green' | 'red' | 'gray'> = {
@@ -174,6 +175,12 @@ export function AppointmentPage() {
             </div>
           </div>
         ) : (
+          <>
+          {open && (
+            <div className="mt-5 border-t border-slate-200 pt-4">
+              <ReminderActions appointment={appointment} tone="neutral" />
+            </div>
+          )}
           <div className="mt-5 space-y-2 border-t border-slate-200 pt-4">
             {appointment.can_change && (
               <div className="grid gap-2 sm:grid-cols-2">
@@ -211,6 +218,7 @@ export function AppointmentPage() {
               Compartilhar detalhes
             </a>
           </div>
+          </>
         )}
       </Card>
 

@@ -108,3 +108,21 @@ Instalação nova:
 
 iPhone/iPad (iOS 16.4+): abrir o painel no Safari → Compartilhar → Adicionar à
 Tela de Início → abrir pelo ícone → entrar → **Ativar notificações**.
+
+## Lembrete para o cliente antes do horário
+
+Migration `20261201000014_customer_reminders.sql`:
+
+- Na confirmação e na página do agendamento o cliente toca em **Me avise 1 hora
+  antes** (Android/computador; no iPhone só com a página na Tela de Início) e/ou
+  **Adicionar ao calendário** (todos os celulares; o alarme do evento usa a mesma
+  antecedência).
+- O `pg_cron` roda `private.run_reminders()` a cada 5 minutos, que chama a
+  `push-notify` com `{"action":"reminders"}`; a função usa
+  `claim_due_reminders()` (marca `reminder_sent_at`, nunca envia duas vezes).
+- Reagendou: o lembrete volta a valer para o horário novo. Agendou já dentro da
+  janela (ex.: 30 min antes): não há lembrete.
+- A antecedência fica em **Configurações › Lembrete para o cliente**
+  (30 min, 1 h, 2 h, 3 h, 1 dia ou desligado).
+- Publicar também: `supabase functions deploy appointment-calendar --no-verify-jwt`
+  (gera o arquivo .ics; usa o segredo `vapid_subject` como endereço do site).

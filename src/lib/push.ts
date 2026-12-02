@@ -25,7 +25,7 @@ export function isStandalone(): boolean {
   );
 }
 
-function supported(): boolean {
+export function supported(): boolean {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
@@ -72,8 +72,14 @@ export async function getPushStatus(): Promise<PushStatus> {
   }
 }
 
-/** Pede permissão e inscreve este aparelho. Chamar dentro de um clique. */
-export async function enablePush(establishmentId: string): Promise<void> {
+export interface DeviceSubscription {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+/** Pede permissão e devolve a inscrição deste aparelho. Chamar dentro de um clique. */
+export async function subscribeDevice(): Promise<DeviceSubscription> {
   if (!supported()) throw new Error('Este navegador não aceita notificações.');
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') throw new Error('Permissão de notificação não concedida.');
@@ -87,11 +93,28 @@ export async function enablePush(establishmentId: string): Promise<void> {
       applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
     });
   }
+  return { endpoint: sub.endpoint, p256dh: toBase64Url(sub.getKey('p256dh')), auth: toBase64Url(sub.getKey('auth')) };
+}
+
+/** Inscrição já existente deste aparelho (sem pedir permissão). */
+export async function existingDeviceEndpoint(): Promise<string | null> {
+  if (!supported() || Notification.permission !== 'granted') return null;
+  try {
+    const sub = await currentSubscription();
+    return sub?.endpoint ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Pede permissão e inscreve este aparelho para a equipe. Chamar dentro de um clique. */
+export async function enablePush(establishmentId: string): Promise<void> {
+  const sub = await subscribeDevice();
   const { error } = await supabase.rpc('register_push_subscription', {
     p_establishment_id: establishmentId,
     p_endpoint: sub.endpoint,
-    p_p256dh: toBase64Url(sub.getKey('p256dh')),
-    p_auth: toBase64Url(sub.getKey('auth')),
+    p_p256dh: sub.p256dh,
+    p_auth: sub.auth,
     p_user_agent: navigator.userAgent.slice(0, 300),
   });
   if (error) throw new Error('Não foi possível salvar o aparelho. Tente novamente.');
