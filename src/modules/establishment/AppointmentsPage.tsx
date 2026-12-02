@@ -273,6 +273,7 @@ export function AppointmentsPage() {
               aria-label="Ir para uma data"
               title="Ir para uma data"
             />
+            {can('manage_appointments') && (
             <select className="input lg:w-48" value={professionalFilter} onChange={(e) => setProfessionalFilter(e.target.value)} aria-label="Filtrar por profissional">
               <option value="">Todos os profissionais</option>
               {catalog.data?.professionals.map((p) => (
@@ -281,6 +282,7 @@ export function AppointmentsPage() {
                 </option>
               ))}
             </select>
+            )}
             <select className="input lg:w-44" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filtrar por status">
               <option value="">Todos os status</option>
               {(Object.keys(STATUS_LABEL) as AppointmentStatus[]).map((s) => (

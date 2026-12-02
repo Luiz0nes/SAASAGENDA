@@ -10,6 +10,7 @@ import { HoursPage } from './modules/establishment/HoursPage';
 import { ProfessionalsPage } from './modules/establishment/ProfessionalsPage';
 import { QrCodePage } from './modules/establishment/QrCodePage';
 import { ServicesPage } from './modules/establishment/ServicesPage';
+import { UsersPage } from './modules/establishment/UsersPage';
 import { SettingsPage } from './modules/establishment/SettingsPage';
 import { ThemePage } from './modules/establishment/ThemePage';
 import { AppointmentPage, MyAppointmentsPage } from './modules/public/AppointmentPage';
@@ -82,6 +83,7 @@ export default function App() {
         <Route path="personalizacao" element={<ThemePage />} />
         <Route path="qrcode" element={<QrCodePage />} />
         <Route path="configuracoes" element={<SettingsPage />} />
+        <Route path="usuarios" element={<UsersPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
