@@ -72,7 +72,7 @@ export function PanelLayout({ title, subtitle, items, banner, extra }: Props) {
       // ignora: a escolha vale até fechar a página
     }
     // fundo do navegador (rolagem além da página) acompanha o modo
-    document.body.style.backgroundColor = dark ? '#0b1120' : '';
+    document.body.style.backgroundColor = dark ? '#0a0a0a' : '';
     return () => {
       document.body.style.backgroundColor = '';
     };
