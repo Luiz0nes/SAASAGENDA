@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Archive, ArchiveRestore, Eraser, MessageCircle, Plus, StickyNote } from 'lucide-react';
+import { Archive, ArchiveRestore, Eraser, MessageCircle, Plus, Star, StickyNote } from 'lucide-react';
 import { Badge, Button, Card, ConfirmModal, EmptyState, ErrorBox, PageHeader, Spinner, Toggle } from '../../components/ui';
 import { useToast } from '../../components/Toast';
 import { addDays, dateInZone, formatDateLong, formatMoney, formatPhone, formatTime, STATUS_LABEL, todayInZone, whatsappLink, zonedToIso } from '../../lib/format';
@@ -9,6 +9,7 @@ import type { AppointmentStatus, AppointmentWithRelations, Professional, Service
 import { NewAppointmentModal, NotesModal, RescheduleModal, type AgendaCatalog } from './AppointmentModals';
 import { useAgendaRefresh, type AgendaChangedDetail } from './agendaRealtime';
 import { DayStrip, type DayCount } from './DayStrip';
+import { ReviewRequestModal } from './ReviewRequestModal';
 import { useEstablishment } from './EstablishmentContext';
 
 export const STATUS_TONE: Record<AppointmentStatus, 'yellow' | 'blue' | 'green' | 'red' | 'gray'> = {
@@ -45,6 +46,9 @@ export function AppointmentsPage() {
   const [stripStart, setStripStart] = useState(initial.start);
   const [professionalFilter, setProfessionalFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  // pedido de avaliação no Google pelo WhatsApp (abre ao concluir)
+  const [review, setReview] = useState<{ appointment: AppointmentWithRelations; justCompleted: boolean } | null>(null);
+  const reviewUrl = establishment.google_review_url ?? '';
   const [creating, setCreating] = useState(false);
   const [rescheduling, setRescheduling] = useState<AppointmentWithRelations | null>(null);
   const [notesFor, setNotesFor] = useState<AppointmentWithRelations | null>(null);
@@ -207,7 +211,11 @@ export function AppointmentsPage() {
       const patch: Record<string, unknown> = { status: action.status };
       if (action.status === 'cancelled') patch.cancellation_reason = 'Cancelado pelo estabelecimento';
       unwrap(await supabase.from('appointments').update(patch).eq('id', action.appointment.id));
-      toast.success('Agendamento atualizado.');
+      if (action.status === 'completed' && reviewUrl && action.appointment.customer?.phone) {
+        setReview({ appointment: action.appointment, justCompleted: true });
+      } else {
+        toast.success('Agendamento atualizado.');
+      }
       setAction(null);
       refreshAll();
     } catch (err) {
@@ -367,6 +375,11 @@ export function AppointmentsPage() {
                       </Button>
                     </>
                   )}
+                  {a.status === 'completed' && reviewUrl && a.customer?.phone && (
+                    <Button size="sm" variant="secondary" icon={<Star className="h-4 w-4" />} onClick={() => setReview({ appointment: a, justCompleted: false })}>
+                      Pedir avaliação
+                    </Button>
+                  )}
                   {a.archived_at && (
                     <Button size="sm" variant="secondary" icon={<ArchiveRestore className="h-4 w-4" />} onClick={() => void restore(a)}>
                       Restaurar na agenda
@@ -436,6 +449,14 @@ export function AppointmentsPage() {
         onConfirm={() => void clearCompleted()}
         onClose={() => setConfirmClear(false)}
       />
+      <ReviewRequestModal
+        appointment={review?.appointment ?? null}
+        justCompleted={review?.justCompleted}
+        establishmentName={establishment.name}
+        reviewUrl={reviewUrl}
+        onClose={() => setReview(null)}
+      />
+
       <ConfirmModal
         open={action !== null}
         title={action?.title ?? ''}

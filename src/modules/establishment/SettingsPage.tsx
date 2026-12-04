@@ -139,7 +139,7 @@ export function SettingsPage() {
         <div className="mt-4">
           <Field
             label="Link de avaliação do Google"
-            hint="Depois que o atendimento é marcado como concluído, o cliente recebe uma notificação de agradecimento que abre este link (cerca de 20 min depois, entre 8h e 22h). Em branco: não envia."
+            hint="Ao clicar em “Concluir” na Agenda, abre uma tela para enviar este link pelo WhatsApp do cliente. Em branco: a tela não aparece."
           >
             <input
               className="input"

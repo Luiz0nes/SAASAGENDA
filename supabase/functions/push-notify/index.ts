@@ -7,8 +7,7 @@
 //    agendamento (dono, administradores, quem gerencia a agenda e o
 //    profissional do horário) com nome, serviço, dia e horário.
 // 2) Chamada pelo agendador do banco a cada 5 min ({ "action": "reminders" },
-//    também com x-notify-secret): lembrete para o cliente antes do horário
-//    e, depois de concluído, o pedido de avaliação no Google.
+//    também com x-notify-secret): lembrete para o cliente antes do horário.
 // 3) Chamada pelo painel com o token do usuário ({ "action": "test" }):
 //    manda uma notificação de teste para os aparelhos dele.
 //
@@ -232,44 +231,6 @@ async function sendReminders() {
   return total;
 }
 
-interface DueReview {
-  appointment_id: string;
-  customer_name: string;
-  professional_name: string;
-  service_name: string;
-  establishment_name: string;
-  review_url: string;
-}
-
-async function sendReviewRequests() {
-  const { data, error } = await admin.rpc('claim_due_review_requests');
-  if (error) throw new Error(error.message);
-  const due = (data ?? []) as DueReview[];
-  const total = { reviews: due.length, sent: 0, removed: 0, failed: 0 };
-  for (const r of due) {
-    const { data: subs } = await admin
-      .from('customer_push_subscriptions')
-      .select('id, endpoint, p256dh, auth')
-      .eq('appointment_id', r.appointment_id);
-    if (!subs || subs.length === 0) continue;
-    const first = (r.customer_name ?? '').trim().split(/\s+/)[0];
-    const result = await sendAll(
-      subs as Subscription[],
-      {
-        title: `Obrigado pela visita! · ${r.establishment_name}`,
-        body: `${first ? `${first}, curtiu` : 'Curtiu'} o atendimento com ${r.professional_name}? Toque aqui e deixe sua avaliação no Google. Leva 1 minuto ⭐`,
-        url: r.review_url,
-        tag: `avaliacao-${r.appointment_id}`,
-      },
-      'customer_push_subscriptions',
-    );
-    total.sent += result.sent;
-    total.removed += result.removed;
-    total.failed += result.failed;
-  }
-  return total;
-}
-
 async function sendTest(req: Request) {
   const authorization = req.headers.get('Authorization');
   if (!authorization) return json({ error: 'Não autenticado.' }, 401);
@@ -303,11 +264,7 @@ Deno.serve(async (req) => {
     if (secret !== null) {
       if (!safeEqual(secret, cfg.push_notify_secret)) return json({ error: 'Não autorizado.' }, 401);
       const body = (await req.json().catch(() => ({}))) as { appointment_id?: string; action?: string };
-      if (body.action === 'reminders') {
-        const reminders = await sendReminders();
-        const reviews = await sendReviewRequests().catch((err) => ({ error: (err as Error).message }));
-        return json({ ...reminders, reviews });
-      }
+      if (body.action === 'reminders') return json(await sendReminders());
       if (!body.appointment_id) return json({ error: 'appointment_id ausente.' }, 400);
       return json(await notifyAppointment(body.appointment_id));
     }

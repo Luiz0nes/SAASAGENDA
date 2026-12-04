@@ -127,11 +127,12 @@ Migration `20261201000014_customer_reminders.sql`:
 - Publicar também: `supabase functions deploy appointment-calendar --no-verify-jwt`
   (gera o arquivo .ics; usa o segredo `vapid_subject` como endereço do site).
 
-## Pedido de avaliação no Google depois do atendimento
+## Pedido de avaliação no Google (pelo WhatsApp)
 
-Migration `20261204000015_review_requests.sql`: campo **Configurações › Link de
-avaliação do Google** (`establishments.google_review_url`). Quando o agendamento
-vira "concluído", o cliente que ativou os avisos no agendamento recebe ~20 min
-depois (entre 8h e 22h no fuso da barbearia) uma notificação que abre o link.
-Enviado pelo mesmo agendador dos lembretes (`claim_due_review_requests()`).
-A página do agendamento concluído mostra o botão "Avaliar no Google".
+Campo **Configurações › Link de avaliação do Google**
+(`establishments.google_review_url`, migration 0015). Ao clicar em **Concluir**
+na Agenda, o painel abre a tela "Atendimento concluído" com a mensagem pronta e
+o botão **Enviar pelo WhatsApp** (abre o WhatsApp do cliente com o texto). O
+cartão de um atendimento concluído também tem **Pedir avaliação**. A página do
+agendamento concluído mostra "Avaliar no Google". O envio automático por
+notificação da 0015 foi retirado na migration 0016.
