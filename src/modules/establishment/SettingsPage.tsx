@@ -28,6 +28,7 @@ export function SettingsPage() {
     maxActive: String(establishment.max_active_per_customer),
     autoConfirm: establishment.auto_confirm,
     reminderMinutes: String(establishment.reminder_minutes ?? 60),
+    googleReviewUrl: establishment.google_review_url ?? '',
   });
 
   function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
@@ -47,6 +48,10 @@ export function SettingsPage() {
     if (numbers.slot_interval_minutes < 5 || numbers.slot_interval_minutes > 240) return toast.error('O intervalo entre horários deve ficar entre 5 e 240 minutos.');
     if (numbers.max_advance_days < 1 || numbers.max_advance_days > 365) return toast.error('A antecedência máxima deve ficar entre 1 e 365 dias.');
     if (numbers.max_active_per_customer < 1 || numbers.max_active_per_customer > 50) return toast.error('O limite por cliente deve ficar entre 1 e 50.');
+    const googleReviewUrl = form.googleReviewUrl.trim();
+    if (googleReviewUrl && !/^https:\/\/\S+\.\S+/.test(googleReviewUrl)) {
+      return toast.error('Link de avaliação inválido. Copie o link completo, começando com https://');
+    }
     const instagram = instagramHandle(form.instagram);
     if (instagram && !isValidInstagram(instagram)) return toast.error('Instagram inválido. Use só o nome de usuário, por exemplo @minhabarbearia.');
 
@@ -65,6 +70,7 @@ export function SettingsPage() {
             phone: onlyDigits(form.phone) || null,
             whatsapp: onlyDigits(form.whatsapp) || null,
             instagram: instagram || null,
+            google_review_url: googleReviewUrl || null,
             email: form.email.trim() || null,
             auto_confirm: form.autoConfirm,
             reminder_minutes: Number(form.reminderMinutes),
@@ -129,6 +135,31 @@ export function SettingsPage() {
           <Field label="E-mail">
             <input className="input" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} />
           </Field>
+        </div>
+        <div className="mt-4">
+          <Field
+            label="Link de avaliação do Google"
+            hint="Depois que o atendimento é marcado como concluído, o cliente recebe uma notificação de agradecimento que abre este link (cerca de 20 min depois, entre 8h e 22h). Em branco: não envia."
+          >
+            <input
+              className="input"
+              type="url"
+              inputMode="url"
+              placeholder="https://g.page/r/.../review"
+              autoCapitalize="off"
+              autoCorrect="off"
+              value={form.googleReviewUrl}
+              onChange={(e) => set('googleReviewUrl', e.target.value)}
+            />
+          </Field>
+          <details className="mt-2 text-xs text-slate-500">
+            <summary className="cursor-pointer font-medium text-slate-600">Como pegar o link no Google</summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>No celular ou computador, pesquise o nome da sua barbearia no Google (logado na conta dona do perfil).</li>
+              <li>No seu perfil da empresa, toque em <strong>Pedir avaliações</strong> (ou “Receber mais avaliações”).</li>
+              <li>Toque em <strong>Copiar link</strong> e cole aqui.</li>
+            </ol>
+          </details>
         </div>
         <p className="mt-3 text-xs text-slate-500">
           O WhatsApp funciona por links de conversa: o cliente ou a equipe abre a conversa com a mensagem pronta. O envio automático de lembretes depende da

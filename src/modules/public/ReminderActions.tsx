@@ -46,7 +46,8 @@ export function ReminderActions({ appointment, tone = 'public' }: Props) {
   const minutes = appointment.establishment.reminder_minutes ?? 60;
   const open = (appointment.status === 'pending' || appointment.status === 'confirmed') && new Date(appointment.starts_at).getTime() > Date.now();
   // iPhone só recebe notificação de site adicionado à Tela de Início
-  const canPush = minutes > 0 && supported() && !(isIos() && !isStandalone());
+  const hasReview = Boolean(appointment.establishment.google_review_url);
+  const canPush = (minutes > 0 || hasReview) && supported() && !(isIos() && !isStandalone());
   const token = appointment.public_token;
 
   useEffect(() => {
@@ -77,7 +78,7 @@ export function ReminderActions({ appointment, tone = 'public' }: Props) {
       });
       if (error) throw error;
       setActive(true);
-      toast.success(`Pronto! Vamos te avisar ${reminderLabel(minutes)} antes.`);
+      toast.success(minutes > 0 ? `Pronto! Vamos te avisar ${reminderLabel(minutes)} antes.` : 'Pronto! Avisos ativados.');
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -123,7 +124,7 @@ export function ReminderActions({ appointment, tone = 'public' }: Props) {
           <div className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm ${tone === 'public' ? 'pub-soft' : 'bg-emerald-50 text-emerald-800'}`}>
             <span className="flex items-center gap-2 font-medium">
               <BellRing className="h-4 w-4 shrink-0" />
-              Vamos te avisar {reminderLabel(minutes)} antes
+              {minutes > 0 ? `Vamos te avisar ${reminderLabel(minutes)} antes` : 'Avisos deste agendamento ativados'}
             </span>
             <button type="button" onClick={() => void disable()} disabled={working} className={`text-xs underline ${muted}`}>
               Desativar
@@ -132,7 +133,7 @@ export function ReminderActions({ appointment, tone = 'public' }: Props) {
         ) : (
           <button type="button" onClick={() => void enable()} disabled={working} className={primary}>
             <Bell className="h-4 w-4" />
-            {working ? 'Ativando…' : `Me avise ${reminderLabel(minutes)} antes`}
+            {working ? 'Ativando…' : minutes > 0 ? `Me avise ${reminderLabel(minutes)} antes` : 'Receber avisos deste agendamento'}
           </button>
         )
       )}

@@ -27,6 +27,11 @@ self.addEventListener('notificationclick', (event) => {
   const target = new URL((event.notification.data && event.notification.data.url) || '/painel/agenda', self.location.origin).href;
   event.waitUntil(
     (async () => {
+      // link de fora (ex.: avaliações do Google): abre direto
+      if (new URL(target).origin !== self.location.origin) {
+        await self.clients.openWindow(target);
+        return;
+      }
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       for (const client of windows) {
         if (new URL(client.url).origin === self.location.origin && 'focus' in client) {

@@ -75,6 +75,8 @@ export interface Establishment {
   auto_confirm: boolean;
   /** lembrete ao cliente: minutos antes do horário (0 = desligado) */
   reminder_minutes: number;
+  /** link de avaliação do Google, enviado ao cliente depois do atendimento */
+  google_review_url: string | null;
   created_at: string;
 }
 
@@ -289,6 +291,7 @@ export interface PublicAppointment {
     max_advance_days: number;
     /** antecedência do lembrete ao cliente (0 = desligado) */
     reminder_minutes?: number;
+    google_review_url?: string | null;
   };
   can_change: boolean;
 }

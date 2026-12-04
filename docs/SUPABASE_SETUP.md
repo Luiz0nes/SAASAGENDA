@@ -126,3 +126,12 @@ Migration `20261201000014_customer_reminders.sql`:
   (30 min, 1 h, 2 h, 3 h, 1 dia ou desligado).
 - Publicar também: `supabase functions deploy appointment-calendar --no-verify-jwt`
   (gera o arquivo .ics; usa o segredo `vapid_subject` como endereço do site).
+
+## Pedido de avaliação no Google depois do atendimento
+
+Migration `20261204000015_review_requests.sql`: campo **Configurações › Link de
+avaliação do Google** (`establishments.google_review_url`). Quando o agendamento
+vira "concluído", o cliente que ativou os avisos no agendamento recebe ~20 min
+depois (entre 8h e 22h no fuso da barbearia) uma notificação que abre o link.
+Enviado pelo mesmo agendador dos lembretes (`claim_due_review_requests()`).
+A página do agendamento concluído mostra o botão "Avaliar no Google".

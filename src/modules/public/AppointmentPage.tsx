@@ -1,6 +1,6 @@
 import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CalendarCheck, MessageCircle, Share2 } from 'lucide-react';
+import { CalendarCheck, MessageCircle, Share2, Star } from 'lucide-react';
 import { SlotPicker } from '../../components/SlotPicker';
 import { Badge, Button, Card, ConfirmModal, ErrorBox, Spinner } from '../../components/ui';
 import { useToast } from '../../components/Toast';
@@ -153,6 +153,22 @@ export function AppointmentPage() {
             </div>
           )}
         </dl>
+
+        {appointment.status === 'completed' && est.google_review_url && (
+          <div className="mt-5 rounded-lg bg-amber-50 p-4 text-center">
+            <p className="text-sm font-medium text-slate-900">Curtiu o atendimento?</p>
+            <p className="mt-1 text-xs text-slate-600">Sua avaliação ajuda muito a {est.name}.</p>
+            <a
+              href={est.google_review_url}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
+            >
+              <Star className="h-4 w-4" />
+              Avaliar no Google
+            </a>
+          </div>
+        )}
 
         {rescheduling ? (
           <div className="mt-5 border-t border-slate-200 pt-4">
